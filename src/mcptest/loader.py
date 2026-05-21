@@ -27,6 +27,7 @@ def load_suite(path: Path | None = None) -> TestSuite:
         data = yaml.safe_load(f)
 
     server = ServerConfig(**data.get("server", {}))
+    server.validate_connection()
     tests = [
         TestCase(
             name=t["name"],

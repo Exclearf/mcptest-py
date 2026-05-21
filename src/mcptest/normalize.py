@@ -25,6 +25,12 @@ def normalize(result: ToolCallResult) -> NormalizedResult:
     if full_text.strip():
         with contextlib.suppress(json.JSONDecodeError, TypeError):
             json_value = json.loads(full_text)
+    if json_value is None:
+        for block_text in texts:
+            if block_text.strip():
+                with contextlib.suppress(json.JSONDecodeError, TypeError):
+                    json_value = json.loads(block_text)
+                    break
 
     return NormalizedResult(
         success=result.success,

@@ -5,16 +5,6 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 
-class AssertionType(StrEnum):
-    STATUS = "status"
-    RESULT_TYPE = "result.type"
-    RESULT_LENGTH = "result.length"
-    CONTAINS = "contains"
-    MATCHES = "matches"
-    SCHEMA = "schema"
-    ERROR_CODE = "error.code"
-
-
 class Assertion(BaseModel):
     type: str
     expected: str | int | float | bool | dict

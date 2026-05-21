@@ -3,7 +3,7 @@
 import asyncio
 from dataclasses import dataclass, field
 
-from .client import MCPTestClient, ToolCallResult
+from .client import ErrorKind, MCPTestClient, ToolCallResult
 
 
 @dataclass
@@ -34,9 +34,17 @@ async def audit_server(
 
             if mode == "smoke":
                 minimal_args = _generate_minimal_args(tool.get("inputSchema", {}))
-                result = await asyncio.wait_for(
-                    client.call_tool(tool["name"], minimal_args), timeout=timeout,
-                )
+                try:
+                    result = await asyncio.wait_for(
+                        client.call_tool(tool["name"], minimal_args), timeout=timeout,
+                    )
+                except TimeoutError:
+                    result = ToolCallResult(
+                        tool_name=tool["name"],
+                        success=False,
+                        error=f"Timed out after {timeout}s",
+                        error_kind=ErrorKind.TIMEOUT,
+                    )
                 smoke_results.append(result)
 
     return AuditResult(
