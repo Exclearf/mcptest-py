@@ -5,6 +5,15 @@ import re
 from .client import ToolCallResult
 from .normalize import normalize
 
+_JSON_TYPE_MAP: dict[type, str] = {
+    list: "array",
+    dict: "object",
+    int: "number",
+    float: "number",
+    bool: "boolean",
+    type(None): "null",
+}
+
 
 class TestAssertionError(Exception):
     def __init__(self, expected: str, actual: str, assertion_type: str):
@@ -28,11 +37,7 @@ def evaluate_assertion(result: ToolCallResult, assertion: dict) -> None:
                 if norm.json_value is None:
                     actual_type = "string" if norm.text else "empty"
                 else:
-                    type_map = {
-                        list: "array", dict: "object", int: "number",
-                        float: "number", bool: "boolean", type(None): "null",
-                    }
-                    actual_type = type_map.get(type(norm.json_value), "string")
+                    actual_type = _JSON_TYPE_MAP.get(type(norm.json_value), "string")
                 if actual_type != expected:
                     raise TestAssertionError(expected, actual_type, "result.type")
 

@@ -4,6 +4,7 @@ Not a full protocol compliance validator. Covers: can the server start,
 list tools, and are the schemas reasonable? Graded A-F.
 """
 
+from collections import Counter
 from dataclasses import dataclass, field
 
 from .client import MCPTestClient
@@ -54,7 +55,7 @@ async def check_health(
                         "message": f"Tool '{tool['name']}' inputSchema.type must be 'object'",
                     })
 
-            dupes = [n for n in set(names) if names.count(n) > 1]
+            dupes = [n for n, count in Counter(names).items() if count > 1]
             if dupes:
                 checks.append({"check": "unique_names", "status": "fail",
                                "message": f"Duplicate tool names: {dupes}"})

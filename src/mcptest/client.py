@@ -86,43 +86,31 @@ class MCPTestClient:
         try:
             result = await self._session.call_tool(name, arguments or {})
             duration = (time.monotonic() - start) * 1000
-
             content = [{"type": c.type, "text": getattr(c, "text", None)} for c in result.content]
 
             if result.isError:
                 return ToolCallResult(
-                    tool_name=name,
-                    success=False,
-                    content=content,
+                    tool_name=name, success=False, content=content,
                     error=_extract_error_text(result.content),
-                    error_kind=ErrorKind.TOOL_ERROR,
-                    duration_ms=duration,
+                    error_kind=ErrorKind.TOOL_ERROR, duration_ms=duration,
                 )
+            return ToolCallResult(
+                tool_name=name, success=True, content=content, duration_ms=duration,
+            )
 
-            return ToolCallResult(
-                tool_name=name,
-                success=True,
-                content=content,
-                duration_ms=duration,
-            )
-        except ConnectionError as e:
-            return ToolCallResult(
-                tool_name=name, success=False,
-                error=str(e), error_kind=ErrorKind.TRANSPORT_ERROR,
-                duration_ms=(time.monotonic() - start) * 1000,
-            )
-        except ProcessLookupError as e:
-            return ToolCallResult(
-                tool_name=name, success=False,
-                error=str(e), error_kind=ErrorKind.SERVER_CRASH,
-                duration_ms=(time.monotonic() - start) * 1000,
-            )
+        except (ProcessLookupError, EOFError, BrokenPipeError) as e:
+            return _error_result(name, str(e), ErrorKind.SERVER_CRASH, start)
+        except (ConnectionError, OSError) as e:
+            return _error_result(name, str(e), ErrorKind.TRANSPORT_ERROR, start)
         except Exception as e:
-            return ToolCallResult(
-                tool_name=name, success=False,
-                error=str(e), error_kind=ErrorKind.TRANSPORT_ERROR,
-                duration_ms=(time.monotonic() - start) * 1000,
-            )
+            return _error_result(name, str(e), ErrorKind.TRANSPORT_ERROR, start)
+
+
+def _error_result(name: str, error: str, kind: ErrorKind, start: float) -> ToolCallResult:
+    return ToolCallResult(
+        tool_name=name, success=False, error=error, error_kind=kind,
+        duration_ms=(time.monotonic() - start) * 1000,
+    )
 
 
 def _extract_error_text(content) -> str:

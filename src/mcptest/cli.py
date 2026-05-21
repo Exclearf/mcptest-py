@@ -33,6 +33,14 @@ def _parse_env(env_vars: tuple[str, ...]) -> dict[str, str]:
     return dict(item.split("=", 1) for item in env_vars)
 
 
+def _resolve_server(command: str | None, url: str | None, file: str | None):
+    """Return (command, url) — loading from YAML server block when only --file is given."""
+    if not command and not url and file:
+        suite = load_suite(Path(file))
+        return suite.server.command, suite.server.url
+    return command, url
+
+
 @click.group()
 @click.version_option()
 def main():
@@ -69,10 +77,7 @@ def run(file, no_fail, json_output, junit):
 @click.option("--json", "json_output", is_flag=True, help="JSON output")
 def audit(command, url, env_vars, file, timeout, mode, json_output):
     """Auto-discover tools and check schema quality."""
-    if not command and not url and file:
-        suite = load_suite(Path(file))
-        command = suite.server.command
-        url = suite.server.url
+    command, url = _resolve_server(command, url, file)
     env = _parse_env(env_vars)
     result = asyncio.run(
         audit_server(command=command, url=url, timeout=timeout, mode=mode, env=env)
@@ -89,10 +94,7 @@ def audit(command, url, env_vars, file, timeout, mode, json_output):
 @click.option("--json", "json_output", is_flag=True, help="JSON output")
 def check(command, url, env_vars, file, strict, json_output):
     """Check server health: initialization, tools, schema quality (A-F grade)."""
-    if not command and not url and file:
-        suite = load_suite(Path(file))
-        command = suite.server.command
-        url = suite.server.url
+    command, url = _resolve_server(command, url, file)
     env = _parse_env(env_vars)
     result = asyncio.run(check_health(command=command, url=url, strict=strict, env=env))
     print_health_results(result, json_output=json_output)
