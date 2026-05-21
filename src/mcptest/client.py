@@ -40,6 +40,7 @@ class MCPTestClient:
         self.env = env or {}
         self._session: ClientSession | None = None
         self._transport_cm = None
+        self._session_cm = None
 
     async def __aenter__(self):
         if self.command:
@@ -56,14 +57,21 @@ class MCPTestClient:
             raise ValueError("Must provide either 'command' (stdio) or 'url' (HTTP)")
 
         streams = await self._transport_cm.__aenter__()
-        self._session = ClientSession(*streams)
+        # ClientSession must be used as a context manager — it starts the
+        # internal message-reading loop in __aenter__; skipping it causes
+        # initialize() to hang indefinitely waiting for a response.
+        self._session_cm = ClientSession(*streams)
+        self._session = await self._session_cm.__aenter__()
         await self._session.initialize()
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
+        if self._session_cm:
+            await self._session_cm.__aexit__(exc_type, exc_val, exc_tb)
         if self._transport_cm:
             await self._transport_cm.__aexit__(exc_type, exc_val, exc_tb)
         self._session = None
+        self._session_cm = None
         self._transport_cm = None
 
     async def list_tools(self) -> list[dict]:

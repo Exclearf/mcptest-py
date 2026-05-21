@@ -1,0 +1,34 @@
+server:
+  command: .venv/bin/python tests/fixtures/echo_server.py
+
+tests:
+  - name: "echo returns input text"
+    tool: echo
+    input:
+      text: "hello world"
+    assert:
+      - status: success
+      - contains: "hello world"
+
+  - name: "add returns correct sum"
+    tool: add
+    input:
+      a: 3
+      b: 4
+    assert:
+      - status: success
+      - result.type: object
+
+  - name: "fail tool returns an error"
+    tool: fail
+    input:
+      message: "something went wrong"
+    assert:
+      - status: error
+
+  - name: "echo with empty string"
+    tool: echo
+    input:
+      text: ""
+    assert:
+      - status: success
