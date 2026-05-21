@@ -2,14 +2,14 @@
 
 > Automated testing for MCP servers. Like pytest, but for your tools.
 
-[![PyPI](https://img.shields.io/pypi/v/mcptest)](https://pypi.org/project/mcptest/)
+[![PyPI](https://img.shields.io/pypi/v/mcptest-py)](https://pypi.org/project/mcptest-py/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![CI](https://github.com/YOUR/mcptest/actions/workflows/ci.yml/badge.svg)]()
 
 ## Install
 
 ```bash
-pip install mcptest
+pip install mcptest-py
 ```
 
 ## Quick start
