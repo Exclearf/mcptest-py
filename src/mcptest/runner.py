@@ -12,14 +12,13 @@ async def run_suite(suite: TestSuite) -> SuiteResult:
     results: list[TestResult] = []
     suite_start = time.monotonic()
 
-    async with MCPTestClient(command=suite.server.command, url=suite.server.url) as client:
-        for test in suite.tests:
-            if test.skip:
-                results.append(TestResult(
-                    test_name=test.name, tool_name=test.tool, status=TestStatus.SKIPPED,
-                ))
-                continue
-            results.append(await _run_test(client, test))
+    for test in suite.tests:
+        if test.skip:
+            results.append(TestResult(
+                test_name=test.name, tool_name=test.tool, status=TestStatus.SKIPPED,
+            ))
+            continue
+        results.append(await _run_test(suite, test))
 
     duration = (time.monotonic() - suite_start) * 1000
     return SuiteResult(
@@ -34,21 +33,28 @@ async def run_suite(suite: TestSuite) -> SuiteResult:
     )
 
 
-async def _run_test(client: MCPTestClient, test) -> TestResult:
-    try:
-        call_result = await asyncio.wait_for(
-            client.call_tool(test.tool, test.input), timeout=test.timeout,
-        )
-    except TimeoutError:
-        return TestResult(
-            test_name=test.name, tool_name=test.tool,
-            status=TestStatus.ERROR, error=f"Timeout after {test.timeout}s",
-        )
-    except Exception as e:
-        return TestResult(
-            test_name=test.name, tool_name=test.tool,
-            status=TestStatus.ERROR, error=str(e),
-        )
+async def _run_test(suite: TestSuite, test) -> TestResult:
+    # Fresh connection per test — isolates state and prevents a crashed server
+    # from contaminating subsequent test results.
+    async with MCPTestClient(
+        command=suite.server.command,
+        url=suite.server.url,
+        env=suite.server.env or None,
+    ) as client:
+        try:
+            call_result = await asyncio.wait_for(
+                client.call_tool(test.tool, test.input), timeout=test.timeout,
+            )
+        except TimeoutError:
+            return TestResult(
+                test_name=test.name, tool_name=test.tool,
+                status=TestStatus.ERROR, error=f"Timeout after {test.timeout}s",
+            )
+        except Exception as e:
+            return TestResult(
+                test_name=test.name, tool_name=test.tool,
+                status=TestStatus.ERROR, error=str(e),
+            )
 
     passed = 0
     total = len(test.assert_)

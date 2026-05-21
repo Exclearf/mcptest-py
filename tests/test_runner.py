@@ -1,7 +1,5 @@
 """Integration tests for runner.py against the echo fixture server."""
 
-import pytest
-
 from mcptest.loader import load_suite
 from mcptest.models import TestStatus
 from mcptest.runner import run_suite

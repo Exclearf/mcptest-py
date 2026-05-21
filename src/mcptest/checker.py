@@ -22,11 +22,12 @@ async def check_health(
     command: str | None = None,
     url: str | None = None,
     strict: bool = False,
+    env: dict[str, str] | None = None,
 ) -> HealthResult:
     checks: list[dict] = []
 
     try:
-        async with MCPTestClient(command=command, url=url) as client:
+        async with MCPTestClient(command=command, url=url, env=env) as client:
             checks.append({"check": "initialization", "status": "pass",
                            "message": "Server initialized successfully"})
 

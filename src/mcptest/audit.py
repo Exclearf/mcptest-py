@@ -22,11 +22,12 @@ async def audit_server(
     url: str | None = None,
     timeout: float = 10.0,
     mode: str = "schema",
+    env: dict[str, str] | None = None,
 ) -> AuditResult:
     schema_issues: list[dict] = []
     smoke_results: list[ToolCallResult] = []
 
-    async with MCPTestClient(command=command, url=url) as client:
+    async with MCPTestClient(command=command, url=url, env=env) as client:
         tools = await client.list_tools()
 
         for tool in tools:
@@ -99,5 +100,5 @@ def _generate_minimal_args(schema: dict) -> dict:
                 case "array":
                     args[name] = []
                 case "object":
-                    args[name] = {}
+                    args[name] = _generate_minimal_args(prop)
     return args

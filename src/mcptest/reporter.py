@@ -1,5 +1,6 @@
 """Output formatting for test results."""
 
+import dataclasses
 import json
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -58,7 +59,11 @@ def print_results(result: SuiteResult, json_output: bool = False):
     console.print(f"\n  {' · '.join(parts)}\n")
 
 
-def print_audit_results(result):
+def print_audit_results(result, json_output: bool = False):
+    if json_output:
+        console.print_json(json.dumps(dataclasses.asdict(result), default=str))
+        return
+
     console.print(f"\n[bold]Audit:[/bold] {result.server}")
     console.print(f"  Tools found: {result.tools_found}  Mode: {result.mode}")
     if result.schema_issues:
@@ -74,7 +79,11 @@ def print_audit_results(result):
     console.print()
 
 
-def print_health_results(result):
+def print_health_results(result, json_output: bool = False):
+    if json_output:
+        console.print_json(json.dumps(dataclasses.asdict(result), default=str))
+        return
+
     console.print(f"\n[bold]Health check[/bold]  Grade: [bold]{result.grade}[/bold]")
     for c in result.details:
         color = {"pass": "green", "fail": "red", "warn": "yellow"}.get(c["status"], "white")
